@@ -2,7 +2,10 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Laundry Blessing — Aplikasi Kasir & Operasional Laundry</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -31,7 +34,7 @@
             }
           },
           animation: {
-            'slide-up': 'slideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'slide-up': 'slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards',
             'fade-in': 'fadeIn 0.2s ease-out forwards',
             'spotlight': 'spotlightPulse 1.8s infinite ease-in-out'
           }
@@ -40,20 +43,31 @@
     };
   </script>
   <style>
-    body {
+    /* ===================================================================== */
+    /* STRICT ANTI-ZOOM & NATIVE TOUCH LOCK RULES                            */
+    /* ===================================================================== */
+    html, body {
       font-family: 'Inter', system-ui, sans-serif;
-      background-color: #e2e8f0;
+      background-color: #f1f5f9;
       color: #0f172a;
+      touch-action: pan-x pan-y;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      overscroll-behavior-y: none;
       -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+      width: 100%;
+    }
+    button, a, input, select, textarea, [role="button"], label {
+      touch-action: manipulation;
+    }
+    /* Enforce 16px minimum across all viewports to prevent iOS Safari focus zoom */
+    input, select, textarea {
+      font-size: 16px !important;
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
-    /* Anti-zoom 16px rule for all mobile inputs/selects */
-    input, select, textarea {
-      font-size: 16px !important;
-    }
-    /* Hide scrollbars on horizontal pill strips */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -61,18 +75,18 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    /* Safe area padding for iOS bottom bar */
     .pb-safe {
       padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
-    /* Spotlight highlight during animated walkthrough */
+    .pt-safe {
+      padding-top: env(safe-area-inset-top);
+    }
     .tour-highlight {
       position: relative;
       z-index: 45 !important;
       border-radius: 1rem;
       animation: spotlightPulse 1.8s infinite ease-in-out;
     }
-    /* Thermal Receipt & Basket Label Print Isolation */
     @media print {
       body * {
         visibility: hidden !important;
@@ -94,441 +108,593 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex justify-center bg-slate-200/90 selection:bg-sky-100 selection:text-sky-900">
+<body class="min-h-screen bg-slate-100 text-slate-900 selection:bg-sky-100 selection:text-sky-900">
 
   <!-- ===================================================================== -->
-  <!-- MOBILE-FIRST APP SHELL (Full-width on HP, Centered max-w-md on PC)    -->
+  <!-- MULTI-DEVICE ADAPTIVE APP SHELL (Mobile <768px | Tablet/Desktop >=768) -->
   <!-- ===================================================================== -->
-  <div id="app-shell" class="w-full max-w-md min-h-screen bg-slate-50 shadow-2xl sm:border-x sm:border-slate-300/80 flex flex-col relative">
+  <div id="app-shell" class="min-h-screen flex flex-col md:flex-row w-full max-w-[1440px] mx-auto bg-slate-50 shadow-xl">
 
     <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[95] w-[92%] max-w-[410px] flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toast-container" class="fixed top-16 md:top-5 right-1/2 translate-x-1/2 md:right-6 md:translate-x-0 z-[95] w-[92%] max-w-[380px] flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- STICKY COMPACT MOBILE HEADER -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 h-14 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-600 to-teal-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M6 6v12a2 2 0 002 2h8a2 2 0 002-2V6M9 3h6M12 15a3 3 0 100-6 3 3 0 000 6z" />
-          </svg>
+    <!-- =================================================================== -->
+    <!-- PERSISTENT LEFT SIDEBAR (Tablet >=768px & Desktop >=1024px)         -->
+    <!-- =================================================================== -->
+    <aside id="desktop-sidebar" class="hidden md:flex md:w-60 lg:w-64 shrink-0 bg-white border-r border-slate-200 flex-col justify-between sticky top-0 h-screen p-4 z-30">
+      <div class="space-y-6">
+        <!-- Brand Header -->
+        <div class="flex items-center gap-3 px-2 pt-1">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-600 to-teal-600 flex items-center justify-center text-white shrink-0 shadow-xs">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M6 6v12a2 2 0 002 2h8a2 2 0 002-2V6M9 3h6M12 15a3 3 0 100-6 3 3 0 000 6z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 id="sidebar-store-name" class="font-extrabold text-base leading-tight text-slate-900 truncate">Laundry Blessing</h1>
+            <p class="text-[11px] font-semibold text-teal-700">POS &amp; Operasional</p>
+          </div>
         </div>
-        <div class="min-w-0">
-          <h1 id="header-store-name" class="font-extrabold text-[15px] leading-tight text-slate-900 truncate">Laundry Blessing</h1>
-          <p id="header-clock" class="text-[11px] font-medium text-slate-500 tabular-nums truncate">Memuat waktu...</p>
-        </div>
+
+        <!-- Primary Navigation Links -->
+        <nav class="space-y-1.5">
+          <button type="button" data-tab="beranda" onclick="switchTab('beranda')" class="snav-btn w-full px-3.5 py-3 rounded-xl flex items-center gap-3 text-sm font-bold transition-colors cursor-pointer">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span>Beranda</span>
+          </button>
+
+          <button type="button" data-tab="kasir" onclick="switchTab('kasir')" class="snav-btn w-full px-3.5 py-3 rounded-xl flex items-center gap-3 text-sm font-bold transition-colors cursor-pointer">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>Kasir POS</span>
+          </button>
+
+          <button type="button" data-tab="proses" onclick="switchTab('proses')" class="snav-btn w-full px-3.5 py-3 rounded-xl flex items-center justify-between text-sm font-bold transition-colors cursor-pointer">
+            <div class="flex items-center gap-3">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+              <span>Proses Cucian</span>
+            </div>
+            <span id="snav-proses-badge" class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-xs font-extrabold tabular-nums">0</span>
+          </button>
+
+          <button type="button" data-tab="kelola" onclick="switchTab('kelola')" class="snav-btn w-full px-3.5 py-3 rounded-xl flex items-center gap-3 text-sm font-bold transition-colors cursor-pointer">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            <span>Kelola &amp; Laporan</span>
+          </button>
+        </nav>
       </div>
 
-      <button type="button" onclick="startWalkthrough(0)"
-        class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-sky-600 to-teal-600 active:scale-95 transition-transform shadow-xs cursor-pointer">
-        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
-        <span>Tur Panduan</span>
-      </button>
-    </header>
-
-    <!-- MAIN SCROLLABLE WORKSPACE -->
-    <main class="flex-1 px-4 pt-4 pb-28 space-y-4 overflow-x-hidden">
-
-      <!-- ================================================================= -->
-      <!-- TAB 1: BERANDA (REAL-TIME OPERATIONAL DASHBOARD)                  -->
-      <!-- ================================================================= -->
-      <section id="tab-beranda" class="tab-view space-y-4">
-
-        <!-- Date Selector Bar -->
-        <div class="flex items-center justify-between bg-white rounded-2xl border border-slate-200/90 px-3.5 py-2.5 shadow-2xs">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-extrabold text-slate-700">Tanggal:</span>
-            <input id="dash-date-picker" type="date" onchange="renderBeranda()"
-              class="px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 tabular-nums" />
-          </div>
-          <button type="button" onclick="setDashboardToday()" class="px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-700 text-xs font-extrabold cursor-pointer">
-            Hari Ini
-          </button>
+      <!-- Sidebar Footer: Live Clock & Interactive Walkthrough Trigger -->
+      <div class="space-y-3 border-t border-slate-100 pt-4">
+        <div class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Waktu Operasional</p>
+          <p id="sidebar-clock" class="text-xs font-extrabold text-slate-800 tabular-nums mt-0.5">Memuat...</p>
         </div>
 
-        <!-- Clean Start / Demo Option Banner (Shown when orders == 0) -->
-        <div id="empty-state-banner" class="hidden rounded-2xl bg-gradient-to-r from-sky-50 to-teal-50 border border-sky-200 p-4 space-y-2.5">
-          <div class="flex items-start gap-2.5">
-            <span class="text-lg">✨</span>
-            <div class="min-w-0">
-              <p class="text-xs font-extrabold text-slate-900">Kasir Siap Dipakai! Belum Ada Transaksi.</p>
-              <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">Langsung catat pelanggan pertama di tab <strong>Kasir</strong>, atau muat data contoh untuk simulasi.</p>
-            </div>
+        <button type="button" onclick="startWalkthrough(0)"
+          class="w-full py-2.5 px-3.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-sky-600 to-teal-600 hover:opacity-95 active:scale-95 transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
+          <span>Tur Interaktif</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- =================================================================== -->
+    <!-- MAIN CONTENT COLUMN (Full Width on Mobile, Flex-1 on Tablet/PC)     -->
+    <!-- =================================================================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- STICKY COMPACT MOBILE HEADER (<768px only) -->
+      <header class="md:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 h-14 pt-safe flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-600 to-teal-600 flex items-center justify-center text-white shrink-0 shadow-xs">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M6 6v12a2 2 0 002 2h8a2 2 0 002-2V6M9 3h6M12 15a3 3 0 100-6 3 3 0 000 6z" />
+            </svg>
           </div>
-          <div class="flex gap-2">
-            <button type="button" onclick="switchTab('kasir')" class="flex-1 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold cursor-pointer">
-              + Input Order #1
-            </button>
-            <button type="button" onclick="loadDemoData(false)" class="flex-1 py-2.5 rounded-xl bg-white border border-sky-300 text-sky-800 text-xs font-extrabold cursor-pointer">
-              Muat Data Contoh (Demo)
-            </button>
+          <div class="min-w-0">
+            <h1 id="header-store-name" class="font-extrabold text-[15px] leading-tight text-slate-900 truncate">Laundry Blessing</h1>
+            <p id="header-clock" class="text-[11px] font-medium text-slate-500 tabular-nums truncate">Memuat waktu...</p>
           </div>
         </div>
 
-        <!-- Demo Active Banner (Shown when demo data is loaded) -->
-        <div id="demo-active-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-amber-900">Mode Data Contoh Aktif</span>
-          <button type="button" onclick="openConfirmModal('clear_transactions')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">
-            Kosongkan ke Rp 0
-          </button>
-        </div>
+        <button type="button" onclick="startWalkthrough(0)"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-sky-600 to-teal-600 active:scale-95 transition-transform shadow-xs cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
+          <span>Tur Interaktif</span>
+        </button>
+      </header>
 
-        <!-- Hero Summary Card: Omzet Hari Ini + Laba Bersih + Kas Masuk + Piutang -->
-        <div id="tour-beranda-hero" class="rounded-2xl bg-gradient-to-br from-slate-900 via-sky-950 to-teal-950 text-white p-4 shadow-md space-y-3">
-          <div class="flex items-start justify-between gap-2">
+      <!-- MAIN WORKSPACE -->
+      <main class="flex-1 px-4 md:px-6 lg:px-8 pt-4 md:pt-6 pb-28 md:pb-8 space-y-5 overflow-x-hidden">
+
+        <!-- ================================================================= -->
+        <!-- TAB 1: BERANDA (REAL-TIME OPERATIONAL DASHBOARD)                  -->
+        <!-- ================================================================= -->
+        <section id="tab-beranda" class="tab-view space-y-4 md:space-y-5">
+
+          <!-- Top Header & Date Filter -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/90 px-4 py-3 shadow-2xs">
             <div>
-              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-sky-200">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span id="dash-period-label">Ringkasan Hari Ini</span>
-              </span>
-              <p class="text-xs text-slate-300 mt-2">Omzet Hari Ini</p>
-              <h2 id="dash-omzet" class="text-2xl font-extrabold tracking-tight tabular-nums text-white">Rp 0</h2>
+              <h2 class="font-extrabold text-base md:text-lg text-slate-900">Dashboard Operasional Real-Time</h2>
+              <p class="text-xs text-slate-500">Pantau omzet, laba bersih, antrean Express &amp; cucian menumpuk</p>
             </div>
-            <div class="text-right bg-emerald-500/15 border border-emerald-400/30 rounded-xl px-3 py-2">
-              <p class="text-[11px] font-semibold text-emerald-300">Laba Bersih</p>
-              <p id="dash-laba" class="text-base font-extrabold tabular-nums text-emerald-300 mt-0.5">Rp 0</p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/10 text-xs tabular-nums">
-            <div class="bg-white/5 rounded-xl p-2.5">
-              <p class="text-[11px] text-slate-300">Kas Masuk (Diterima)</p>
-              <p id="dash-uang-masuk" class="font-bold text-emerald-300 text-sm mt-0.5">Rp 0</p>
-            </div>
-            <div class="bg-white/5 rounded-xl p-2.5">
-              <p class="text-[11px] text-slate-300">Piutang Belum Lunas</p>
-              <p id="dash-piutang" class="font-bold text-amber-300 text-sm mt-0.5">Rp 0</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- 2x2 Quick Metric Grid -->
-        <div class="grid grid-cols-2 gap-3">
-          <button type="button" onclick="switchTab('proses', 'ALL')" class="bg-white rounded-2xl border border-slate-200/90 p-3.5 text-left shadow-2xs active:scale-[0.98] transition-transform cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-sm">📥</span>
-              <span class="text-[11px] font-semibold text-slate-400">Tanggal Ini</span>
-            </div>
-            <p id="dash-order-masuk" class="text-xl font-extrabold text-slate-900 tabular-nums mt-2">0 Order</p>
-            <p class="text-xs font-medium text-slate-500">Order Masuk</p>
-          </button>
-
-          <button type="button" onclick="switchTab('proses', 'URGENT')" class="bg-white rounded-2xl border border-rose-200 p-3.5 text-left shadow-2xs active:scale-[0.98] transition-transform cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-sm">⚡</span>
-              <span class="text-[11px] font-bold text-rose-600">SLA Ketat</span>
-            </div>
-            <p id="dash-deadline-count" class="text-xl font-extrabold text-rose-600 tabular-nums mt-2">0 Order</p>
-            <p class="text-xs font-medium text-slate-500">Mendekati Deadline</p>
-          </button>
-
-          <button type="button" onclick="switchTab('proses', 'Siap Diambil')" class="bg-white rounded-2xl border border-amber-200 p-3.5 text-left shadow-2xs active:scale-[0.98] transition-transform cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-sm">🧺</span>
-              <span class="text-[11px] font-bold text-amber-700">&gt;24 Jam</span>
-            </div>
-            <p id="dash-menumpuk-count" class="text-xl font-extrabold text-amber-600 tabular-nums mt-2">0 Order</p>
-            <p class="text-xs font-medium text-slate-500">Cucian Menumpuk</p>
-          </button>
-
-          <button type="button" onclick="switchTab('proses', 'ACTIVE')" class="bg-white rounded-2xl border border-slate-200/90 p-3.5 text-left shadow-2xs active:scale-[0.98] transition-transform cursor-pointer">
-            <div class="flex items-center justify-between">
-              <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold text-sm">🫧</span>
-              <span class="text-[11px] font-semibold text-teal-700">Produksi</span>
-            </div>
-            <p id="dash-diproses-count" class="text-xl font-extrabold text-slate-900 tabular-nums mt-2">0 Order</p>
-            <p class="text-xs font-medium text-slate-500">Sedang Diproses</p>
-          </button>
-        </div>
-
-        <!-- Perhatian Segera: Actionable Alerts -->
-        <div id="tour-beranda-alerts" class="space-y-4">
-          <!-- Alert 1: Mendekati Deadline Express / Kilat -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping"></span>
-                <h3 class="font-extrabold text-sm text-slate-900">Mendekati Deadline Express/Kilat</h3>
-              </div>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">Prioritas</span>
-            </div>
-            <div id="dash-urgent-list" class="space-y-2.5"></div>
-          </div>
-
-          <!-- Alert 2: Cucian Menumpuk Belum Diambil (>24 Jam) -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                <h3 class="font-extrabold text-sm text-slate-900">Cucian Menumpuk (&gt;24 Jam)</h3>
-              </div>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">Siap Ambil</span>
-            </div>
-            <div id="dash-overdue-list" class="space-y-2.5"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- TAB 2: KASIR (MOBILE-FIRST 2-STEP POS CASHIER)                    -->
-      <!-- ================================================================= -->
-      <section id="tab-kasir" class="tab-view hidden space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="font-extrabold text-lg text-slate-900">Kasir Order Baru</h2>
-            <p class="text-xs text-slate-500">Campur Kiloan &amp; Satuan dalam 1 nota</p>
-          </div>
-          <button type="button" onclick="resetKasirForm()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 active:bg-slate-100 cursor-pointer">
-            Reset
-          </button>
-        </div>
-
-        <div id="tour-kasir-form" class="space-y-4">
-          <!-- Step 1A: Pelanggan (Search + Auto-Save) -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700">1. Data Pelanggan</span>
-              <span id="kasir-cust-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Simpan Otomatis</span>
-            </div>
-
-            <!-- Live Customer Search Suggestions -->
-            <div id="kasir-customer-suggestions" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-
-            <div class="space-y-2.5">
-              <input id="kasir-name" type="text" oninput="onKasirCustomerInput()" placeholder="Nama Pelanggan (mis: Bu Sari)"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-              <input id="kasir-phone" type="tel" inputmode="tel" oninput="onKasirCustomerInput()" placeholder="Nomor WhatsApp (mis: 08123456789)"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500" />
-              <input id="kasir-address" type="text" placeholder="Alamat / Patokan (opsional untuk antar-jemput)"
-                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-            </div>
-          </div>
-
-          <!-- Step 1B: Kecepatan Layanan (Dynamic from Profile Settings) -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700 block">2. Kecepatan Layanan</span>
-            <div id="kasir-speed-pills" class="grid grid-cols-3 gap-2"></div>
-            <div class="rounded-xl bg-sky-50 border border-sky-200/80 px-3 py-2.5 flex items-center justify-between">
-              <span class="text-xs font-semibold text-sky-800">Estimasi Selesai:</span>
-              <span id="kasir-est-time" class="text-xs font-extrabold text-slate-900 tabular-nums">-</span>
-            </div>
-          </div>
-
-          <!-- Step 1C: Pilih Layanan (Mixed Kiloan & Satuan) -->
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700">3. Pilih Cucian</span>
-              <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
-                <button type="button" data-cat="ALL" onclick="setKasirCat('ALL')" class="kasir-cat-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer">Semua</button>
-                <button type="button" data-cat="Kiloan" onclick="setKasirCat('Kiloan')" class="kasir-cat-btn px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">Kiloan</button>
-                <button type="button" data-cat="Satuan" onclick="setKasirCat('Satuan')" class="kasir-cat-btn px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">Satuan</button>
-              </div>
-            </div>
-
-            <div id="kasir-services-list" class="space-y-2.5"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- TAB 3: PROSES (ONE-CLICK WORKFLOW BOARD & SETTLEMENT)             -->
-      <!-- ================================================================= -->
-      <section id="tab-proses" class="tab-view hidden space-y-3.5">
-        <div>
-          <h2 class="font-extrabold text-lg text-slate-900">Proses &amp; Pelunasan</h2>
-          <p class="text-xs text-slate-500">Geser tahapan cucian, isi Nomor Rak &amp; lunasi tagihan</p>
-        </div>
-
-        <!-- Search Input -->
-        <div class="relative">
-          <input id="proses-search" type="text" oninput="renderProsesTab()" placeholder="Cari nama, kode LB-..., atau nomor rak..."
-            class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        </div>
-
-        <!-- Horizontally Scrollable Stage Filter Pills -->
-        <div id="proses-stage-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-
-        <!-- Vertical Order Cards List -->
-        <div id="tour-proses-list" class="space-y-3"></div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- TAB 4: KELOLA (PENGELUARAN, LAYANAN, PROFIL TOKO & DATABASE)      -->
-      <!-- ================================================================= -->
-      <section id="tab-kelola" class="tab-view hidden space-y-4">
-        <div>
-          <h2 class="font-extrabold text-lg text-slate-900">Kelola Operasional</h2>
-          <p class="text-xs text-slate-500">Pengeluaran, tarif layanan, profil toko &amp; backup data</p>
-        </div>
-
-        <!-- 4 Clean Sub-tabs -->
-        <div class="grid grid-cols-4 bg-slate-200/80 p-1 rounded-xl text-[11px] font-bold">
-          <button type="button" data-sub="pengeluaran" onclick="setKelolaSubtab('pengeluaran')" class="kelola-sub-btn py-2 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer">Biaya</button>
-          <button type="button" data-sub="harga" onclick="setKelolaSubtab('harga')" class="kelola-sub-btn py-2 rounded-lg text-slate-600 cursor-pointer">Layanan</button>
-          <button type="button" data-sub="profil" onclick="setKelolaSubtab('profil')" class="kelola-sub-btn py-2 rounded-lg text-slate-600 cursor-pointer">Toko</button>
-          <button type="button" data-sub="database" onclick="setKelolaSubtab('database')" class="kelola-sub-btn py-2 rounded-lg text-slate-600 cursor-pointer">Data</button>
-        </div>
-
-        <div id="tour-kelola-content" class="space-y-4">
-          <!-- Subtab A: Pengeluaran Harian -->
-          <div id="kelola-view-pengeluaran" class="space-y-4">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex items-center justify-between">
-              <div>
-                <p class="text-xs text-slate-500">Pengeluaran Hari Ini</p>
-                <p id="kelola-exp-total" class="text-lg font-extrabold text-rose-600 tabular-nums">Rp 0</p>
-              </div>
-              <div class="text-right">
-                <p class="text-xs text-slate-500">Laba Bersih Hari Ini</p>
-                <p id="kelola-net-profit" class="text-lg font-extrabold text-emerald-600 tabular-nums">Rp 0</p>
-              </div>
-            </div>
-
-            <form onsubmit="handleAddExpense(event)" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-              <h3 class="font-bold text-sm text-slate-900">Catat Pengeluaran Harian</h3>
-              <div>
-                <p class="text-xs font-semibold text-slate-600 mb-1.5">Kategori Biaya</p>
-                <div id="exp-category-pills" class="flex flex-wrap gap-1.5"></div>
-              </div>
-              <input id="exp-amount" type="number" inputmode="numeric" min="500" step="500" required placeholder="Nominal Rp (mis: 50000)"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500" />
-              <input id="exp-note" type="text" required placeholder="Keterangan (mis: Deterjen cair 5L & Parfum)"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500" />
-              <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 active:bg-slate-800 text-white text-sm font-bold cursor-pointer">
-                + Simpan Pengeluaran
+            <div class="flex items-center gap-2">
+              <input id="dash-date-picker" type="date" onchange="renderBeranda()"
+                class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 tabular-nums" />
+              <button type="button" onclick="setDashboardToday()" class="px-3 py-2 rounded-xl bg-sky-50 text-sky-700 text-xs font-extrabold cursor-pointer">
+                Hari Ini
               </button>
-            </form>
-
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
-              <h3 class="font-bold text-sm text-slate-900">Riwayat Pengeluaran</h3>
-              <div id="kelola-expenses-list" class="divide-y divide-slate-100"></div>
             </div>
           </div>
 
-          <!-- Subtab B: Layanan, Harga & Promo -->
-          <div id="kelola-view-harga" class="hidden space-y-4">
-            <!-- Add New Service Form -->
-            <form onsubmit="handleAddService(event)" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-              <h3 class="font-bold text-sm text-slate-900">+ Tambah Layanan Baru</h3>
-              <input id="new-srv-name" type="text" required placeholder="Nama Layanan (mis: Selimut Tebal)"
-                class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
-              <div class="grid grid-cols-3 gap-2">
-                <select id="new-srv-cat" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
-                  <option value="Kiloan">Kiloan</option>
-                  <option value="Satuan">Satuan</option>
-                </select>
-                <input id="new-srv-unit" type="text" required placeholder="Satuan (kg/pcs)" value="pcs"
-                  class="px-3 py-2 rounded-xl border border-slate-300" />
-                <input id="new-srv-price" type="number" inputmode="numeric" step="500" min="1000" required placeholder="Harga Rp"
-                  class="px-3 py-2 rounded-xl border border-slate-300 tabular-nums" />
+          <!-- Clean Start Banner (0 Orders) -->
+          <div id="empty-state-banner" class="hidden rounded-2xl bg-gradient-to-r from-sky-50 to-teal-50 border border-sky-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <span class="text-xl">✨</span>
+              <div class="min-w-0">
+                <p class="text-sm font-extrabold text-slate-900">Kasir Siap Dipakai! Belum Ada Transaksi.</p>
+                <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">Langsung catat pelanggan pertama di <strong>Kasir POS</strong>, atau muat data contoh untuk simulasi.</p>
               </div>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold cursor-pointer">
-                Simpan Layanan Baru
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <button type="button" onclick="switchTab('kasir')" class="px-4 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold cursor-pointer">
+                + Input Order #1
               </button>
-            </form>
+              <button type="button" onclick="loadDemoData(false)" class="px-4 py-2.5 rounded-xl bg-white border border-sky-300 text-sky-800 text-xs font-extrabold cursor-pointer">
+                Muat Data Contoh (Demo)
+              </button>
+            </div>
+          </div>
 
-            <!-- Edit Existing Services -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+          <!-- Demo Active Banner -->
+          <div id="demo-active-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-300 px-4 py-2.5 flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-900">Mode Data Contoh Aktif</span>
+            <button type="button" onclick="openConfirmModal('clear_transactions')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">
+              Reset ke Rp 0
+            </button>
+          </div>
+
+          <!-- Hero Financial Card -->
+          <div id="tour-beranda-hero" class="rounded-2xl bg-gradient-to-br from-slate-900 via-sky-950 to-teal-950 text-white p-4 md:p-5 shadow-md space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-sky-200">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span id="dash-period-label">Ringkasan Hari Ini</span>
+                </span>
+                <p class="text-xs text-slate-300 mt-2">Omzet Hari Ini</p>
+                <h2 id="dash-omzet" class="text-2xl md:text-3xl font-extrabold tracking-tight tabular-nums text-white">Rp 0</h2>
+              </div>
+              <div class="text-right bg-emerald-500/15 border border-emerald-400/30 rounded-xl px-3.5 py-2.5">
+                <p class="text-[11px] font-semibold text-emerald-300">Laba Bersih</p>
+                <p id="dash-laba" class="text-base md:text-lg font-extrabold tabular-nums text-emerald-300 mt-0.5">Rp 0</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-white/10 text-xs tabular-nums">
+              <div class="bg-white/5 rounded-xl p-3">
+                <p class="text-[11px] text-slate-300">Kas Masuk (Diterima)</p>
+                <p id="dash-uang-masuk" class="font-bold text-emerald-300 text-sm md:text-base mt-0.5">Rp 0</p>
+              </div>
+              <div class="bg-white/5 rounded-xl p-3">
+                <p class="text-[11px] text-slate-300">Piutang / Sisa DP</p>
+                <p id="dash-piutang" class="font-bold text-amber-300 text-sm md:text-base mt-0.5">Rp 0</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2-Col Mobile / 4-Col Tablet & Desktop KPI Grid -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <button type="button" onclick="switchTab('proses', 'ALL')" class="bg-white rounded-2xl border border-slate-200/90 p-3.5 md:p-4 text-left shadow-2xs active:scale-[0.98] transition-transform cursor-pointer">
               <div class="flex items-center justify-between">
-                <h3 class="font-bold text-sm text-slate-900">Daftar Layanan &amp; Tarif</h3>
-                <span class="text-[11px] text-slate-500">Aktif / Ubah Harga</span>
+                <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-sm">📥</span>
+                <span class="text-[11px] font-semibold text-slate-400">Tanggal Ini</span>
               </div>
-              <div id="kelola-services-editor" class="divide-y divide-slate-100"></div>
+              <p id="dash-order-masuk" class="text-xl font-extrabold text-slate-900 tabular-nums mt-2">0 Order</p>
+              <p class="text-xs font-medium text-slate-500">Order Masuk</p>
+            </button>
+
+            <button type="button" onclick="switchTab('proses', 'URGENT')" class="bg-white rounded-2xl border border-rose-200 p-3.5 md:p-4 text-left shadow-2xs active:scale-[0.98] transition-transform cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-sm">⚡</span>
+                <span class="text-[11px] font-bold text-rose-600">SLA Ketat</span>
+              </div>
+              <p id="dash-deadline-count" class="text-xl font-extrabold text-rose-600 tabular-nums mt-2">0 Order</p>
+              <p class="text-xs font-medium text-slate-500">Mendekati Deadline</p>
+            </button>
+
+            <button type="button" onclick="switchTab('proses', 'Siap Diambil')" class="bg-white rounded-2xl border border-amber-200 p-3.5 md:p-4 text-left shadow-2xs active:scale-[0.98] transition-transform cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-sm">🧺</span>
+                <span class="text-[11px] font-bold text-amber-700">&gt;24 Jam</span>
+              </div>
+              <p id="dash-menumpuk-count" class="text-xl font-extrabold text-amber-600 tabular-nums mt-2">0 Order</p>
+              <p class="text-xs font-medium text-slate-500">Cucian Menumpuk</p>
+            </button>
+
+            <button type="button" onclick="switchTab('proses', 'ACTIVE')" class="bg-white rounded-2xl border border-slate-200/90 p-3.5 md:p-4 text-left shadow-2xs active:scale-[0.98] transition-transform cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold text-sm">🫧</span>
+                <span class="text-[11px] font-semibold text-teal-700">Produksi</span>
+              </div>
+              <p id="dash-diproses-count" class="text-xl font-extrabold text-slate-900 tabular-nums mt-2">0 Order</p>
+              <p class="text-xs font-medium text-slate-500">Sedang Diproses</p>
+            </button>
+          </div>
+
+          <!-- 1-Col Mobile / 2-Col Tablet & Desktop Priority Alerts -->
+          <div id="tour-beranda-alerts" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Alert 1: Mendekati Deadline Express / Kilat -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping"></span>
+                  <h3 class="font-extrabold text-sm text-slate-900">Mendekati Deadline Express/Kilat</h3>
+                </div>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">Prioritas</span>
+              </div>
+              <div id="dash-urgent-list" class="space-y-2.5"></div>
             </div>
 
-            <!-- Delivery Fee & Promos -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-              <h3 class="font-bold text-sm text-slate-900">Ongkir Kurir &amp; Daftar Promo</h3>
-              <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                <span class="text-xs font-semibold text-slate-700">Tarif Antar-Jemput</span>
-                <div class="flex items-center gap-1.5">
-                  <input id="kelola-delivery-input" type="number" inputmode="numeric" step="1000" min="0"
-                    class="w-28 px-2.5 py-1.5 text-right font-bold tabular-nums rounded-xl border border-slate-300" />
-                  <button type="button" onclick="saveDeliveryFee()" class="px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">Simpan</button>
+            <!-- Alert 2: Cucian Menumpuk Belum Diambil (>24 Jam) -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                  <h3 class="font-extrabold text-sm text-slate-900">Cucian Menumpuk (&gt;24 Jam)</h3>
+                </div>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">Siap Ambil</span>
+              </div>
+              <div id="dash-overdue-list" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 2: KASIR POS (SPLIT-SCREEN ON DESKTOP, 2-STEP ON MOBILE)      -->
+        <!-- ================================================================= -->
+        <section id="tab-kasir" class="tab-view hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-extrabold text-lg text-slate-900">Kasir Order Baru</h2>
+              <p class="text-xs text-slate-500">Campur Kiloan &amp; Satuan dalam 1 nota</p>
+            </div>
+            <button type="button" onclick="resetKasirForm()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 active:bg-slate-100 cursor-pointer">
+              Reset Form
+            </button>
+          </div>
+
+          <div id="tour-kasir-form" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- LEFT COLUMN (7 cols on Desktop): Pelanggan, Kecepatan, Katalog Layanan -->
+            <div class="lg:col-span-7 space-y-4">
+              <!-- Step 1A: Pelanggan (Search + Auto-Save) -->
+              <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700">1. Data Pelanggan</span>
+                  <span id="kasir-cust-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Simpan Otomatis</span>
+                </div>
+
+                <div id="kasir-customer-suggestions" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input id="kasir-name" type="text" oninput="onKasirCustomerInput()" placeholder="Nama Pelanggan (mis: Bu Sari)"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                  <input id="kasir-phone" type="tel" inputmode="tel" oninput="onKasirCustomerInput()" placeholder="Nomor WhatsApp (mis: 08123456789)"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                  <input id="kasir-address" type="text" placeholder="Alamat / Patokan (opsional untuk antar-jemput)"
+                    class="sm:col-span-2 w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
                 </div>
               </div>
-              <div id="kelola-promos-list" class="space-y-2"></div>
-            </div>
-          </div>
 
-          <!-- Subtab C: Profil Toko & Pengaturan Kecepatan -->
-          <div id="kelola-view-profil" class="hidden space-y-4">
-            <form onsubmit="saveStoreProfile(event)" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-              <h3 class="font-bold text-sm text-slate-900">Profil Toko &amp; Struk</h3>
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Nama Usaha Laundry</label>
-                <input id="prof-name" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-bold" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">No. WhatsApp Toko</label>
-                <input id="prof-phone" type="tel" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 tabular-nums" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Alamat Outlet</label>
-                <input id="prof-address" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Catatan Bawah Struk (Footer)</label>
-                <input id="prof-footer" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+              <!-- Step 1B: Kecepatan Layanan -->
+              <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700 block">2. Kecepatan Layanan</span>
+                <div id="kasir-speed-pills" class="grid grid-cols-3 gap-2"></div>
+                <div class="rounded-xl bg-sky-50 border border-sky-200/80 px-3 py-2.5 flex items-center justify-between">
+                  <span class="text-xs font-semibold text-sky-800">Estimasi Selesai:</span>
+                  <span id="kasir-est-time" class="text-xs font-extrabold text-slate-900 tabular-nums">-</span>
+                </div>
               </div>
 
-              <div class="pt-2 border-t border-slate-100 space-y-2">
-                <p class="text-xs font-extrabold text-slate-800">Pengaturan Kecepatan (Jam &amp; Pengali Harga)</p>
-                <div id="prof-speed-editor" class="space-y-2"></div>
-              </div>
+              <!-- Step 1C: Pilih Layanan (Mixed Kiloan & Satuan) -->
+              <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700">3. Pilih Cucian</span>
+                  <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                    <button type="button" data-cat="ALL" onclick="setKasirCat('ALL')" class="kasir-cat-btn px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer">Semua</button>
+                    <button type="button" data-cat="Kiloan" onclick="setKasirCat('Kiloan')" class="kasir-cat-btn px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">Kiloan</button>
+                    <button type="button" data-cat="Satuan" onclick="setKasirCat('Satuan')" class="kasir-cat-btn px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">Satuan</button>
+                  </div>
+                </div>
 
-              <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">
-                Simpan Profil &amp; Pengaturan
-              </button>
-            </form>
-          </div>
-
-          <!-- Subtab D: Backup/Restore, Export CSV & Database Inspector -->
-          <div id="kelola-view-database" class="hidden space-y-4">
-            <!-- Backup & Export Actions -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-              <h3 class="font-bold text-sm text-slate-900">Backup, Restore &amp; Export Excel</h3>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="downloadBackupJson()" class="py-2.5 px-3 rounded-xl bg-sky-600 text-white text-xs font-extrabold cursor-pointer">
-                  Download Backup (.json)
-                </button>
-                <button type="button" onclick="document.getElementById('restore-file-input').click()" class="py-2.5 px-3 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 text-xs font-extrabold cursor-pointer">
-                  Restore Backup (.json)
-                </button>
-                <input id="restore-file-input" type="file" accept=".json,application/json" onchange="handleRestoreJson(event)" class="hidden" />
-              </div>
-              <button type="button" onclick="exportOrdersCsv()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
-                Export Laporan Transaksi (.csv)
-              </button>
-
-              <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
-                <button type="button" onclick="loadDemoData(false)" class="py-2 px-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold cursor-pointer">
-                  Muat Data Contoh
-                </button>
-                <button type="button" onclick="openConfirmModal('clear_transactions')" class="py-2 px-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold cursor-pointer">
-                  Reset Semua Transaksi
-                </button>
+                <div id="kasir-services-list" class="space-y-2.5"></div>
               </div>
             </div>
 
-            <!-- Relational Data Inspector -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="font-bold text-sm text-slate-900">Inspeksi Tabel Relasional</h3>
-                <span class="text-[11px] font-mono text-slate-500">localStorage</span>
+            <!-- RIGHT COLUMN (5 cols on Desktop >=1024px): Sticky Live POS Cart & Checkout -->
+            <div class="hidden lg:block lg:col-span-5 sticky top-6">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 class="font-extrabold text-base text-slate-900">Keranjang &amp; Pembayaran</h3>
+                    <p id="desk-chk-cust-summary" class="text-xs text-slate-500">Pelanggan Baru • Reguler</p>
+                  </div>
+                  <span id="desk-cart-badge" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-extrabold tabular-nums">0 Item</span>
+                </div>
+
+                <!-- Cart Items List -->
+                <div id="desk-chk-items-list" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs tabular-nums"></div>
+
+                <!-- Delivery & Promo -->
+                <div class="space-y-2.5 pt-2 border-t border-slate-100">
+                  <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200/80">
+                    <label class="flex items-center gap-2.5 text-xs font-bold text-slate-800 cursor-pointer">
+                      <input id="desk-delivery-toggle" type="checkbox" onchange="syncCheckoutInputs('desk')" class="w-4 h-4 rounded text-sky-600" />
+                      <span>Antar-Jemput Kurir</span>
+                    </label>
+                    <span id="desk-delivery-fee-label" class="text-xs font-extrabold text-slate-700 tabular-nums">Rp 10.000</span>
+                  </div>
+
+                  <select id="desk-promo-select" onchange="syncCheckoutInputs('desk')" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-medium"></select>
+                </div>
+
+                <!-- Payment Status -->
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Status Pembayaran</label>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-pstatus="Lunas di Awal" onclick="setChkPayStatus('Lunas di Awal')" class="chk-pstatus-btn py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer">Lunas Awal</button>
+                    <button type="button" data-pstatus="DP" onclick="setChkPayStatus('DP')" class="chk-pstatus-btn py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer">DP (Panjar)</button>
+                    <button type="button" data-pstatus="Bayar Saat Ambil" onclick="setChkPayStatus('Bayar Saat Ambil')" class="chk-pstatus-btn py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer">Bayar Ambil</button>
+                  </div>
+                </div>
+
+                <!-- DP Input -->
+                <div id="desk-dp-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1.5">
+                  <label class="block text-xs font-bold text-amber-900">Nominal DP Dibayar (Rp)</label>
+                  <input id="desk-dp-input" type="number" inputmode="numeric" step="5000" min="0" value="20000" oninput="syncCheckoutInputs('desk')"
+                    class="w-full px-3 py-1.5 rounded-xl border border-amber-300 bg-white font-extrabold tabular-nums" />
+                  <div class="flex justify-between text-xs font-bold text-amber-900 tabular-nums">
+                    <span>Sisa Tagihan:</span>
+                    <span id="desk-dp-remaining" class="text-rose-600 font-extrabold">Rp 0</span>
+                  </div>
+                </div>
+
+                <!-- Payment Method -->
+                <div id="desk-method-box">
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Metode Pembayaran</label>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-pmethod="Tunai" onclick="setChkPayMethod('Tunai')" class="chk-pmethod-btn py-2 rounded-xl text-xs font-bold border cursor-pointer">Tunai</button>
+                    <button type="button" data-pmethod="QRIS" onclick="setChkPayMethod('QRIS')" class="chk-pmethod-btn py-2 rounded-xl text-xs font-bold border cursor-pointer">QRIS</button>
+                    <button type="button" data-pmethod="Transfer" onclick="setChkPayMethod('Transfer')" class="chk-pmethod-btn py-2 rounded-xl text-xs font-bold border cursor-pointer">Transfer</button>
+                  </div>
+                </div>
+
+                <!-- Special Notes -->
+                <div>
+                  <input id="desk-notes" type="text" oninput="syncCheckoutInputs('desk')" placeholder="Catatan khusus (mis: Pisahkan baju putih)..."
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                </div>
+
+                <!-- Totals -->
+                <div class="bg-slate-900 text-white rounded-2xl p-4 space-y-1.5 text-xs tabular-nums">
+                  <div class="flex justify-between text-slate-300"><span>Subtotal Layanan</span><span id="desk-subtotal">Rp 0</span></div>
+                  <div class="flex justify-between text-slate-300"><span>Antar-Jemput</span><span id="desk-deliv-val">Rp 0</span></div>
+                  <div class="flex justify-between text-emerald-400"><span>Diskon Promo</span><span id="desk-disc-val">- Rp 0</span></div>
+                  <div class="pt-2 border-t border-white/15 flex justify-between items-baseline">
+                    <span class="font-bold text-sm">TOTAL TAGIHAN</span>
+                    <span id="desk-grand-total" class="text-xl font-extrabold text-sky-300">Rp 0</span>
+                  </div>
+                </div>
+
+                <button type="button" onclick="submitNewOrder()"
+                  class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-600 to-teal-600 hover:opacity-95 active:scale-[0.99] text-white font-extrabold text-sm shadow-md cursor-pointer">
+                  Simpan Order &amp; Lihat Struk
+                </button>
               </div>
-              <div id="db-table-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-              <pre id="db-json-viewer" class="bg-slate-950 text-emerald-300 font-mono text-[11px] p-3.5 rounded-xl overflow-x-auto max-h-72 leading-relaxed"></pre>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-    </main>
+        <!-- ================================================================= -->
+        <!-- TAB 3: PROSES (ONE-CLICK WORKFLOW BOARD & SETTLEMENT)             -->
+        <!-- ================================================================= -->
+        <section id="tab-proses" class="tab-view hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-extrabold text-lg text-slate-900">Proses &amp; Pelunasan</h2>
+              <p class="text-xs text-slate-500">Geser tahapan cucian, isi Nomor Rak &amp; lunasi tagihan</p>
+            </div>
+            <div class="relative w-full sm:w-72">
+              <input id="proses-search" type="text" oninput="renderProsesTab()" placeholder="Cari nama, kode LB-..., atau rak..."
+                class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </div>
+          </div>
+
+          <!-- Stage Filter Pills -->
+          <div id="proses-stage-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+          <!-- Responsive Order Cards Grid (1-col Mobile, 2-col Tablet, 3-col Desktop) -->
+          <div id="tour-proses-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 4: KELOLA (PENGELUARAN, LAYANAN, PROFIL TOKO & DATABASE)      -->
+        <!-- ================================================================= -->
+        <section id="tab-kelola" class="tab-view hidden space-y-4">
+          <div>
+            <h2 class="font-extrabold text-lg text-slate-900">Kelola Operasional</h2>
+            <p class="text-xs text-slate-500">Pengeluaran, tarif layanan, profil toko &amp; backup data</p>
+          </div>
+
+          <!-- 4 Clean Sub-tabs -->
+          <div class="grid grid-cols-4 max-w-xl bg-slate-200/80 p-1 rounded-xl text-xs font-bold">
+            <button type="button" data-sub="pengeluaran" onclick="setKelolaSubtab('pengeluaran')" class="kelola-sub-btn py-2 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer">Biaya</button>
+            <button type="button" data-sub="harga" onclick="setKelolaSubtab('harga')" class="kelola-sub-btn py-2 rounded-lg text-slate-600 cursor-pointer">Layanan</button>
+            <button type="button" data-sub="profil" onclick="setKelolaSubtab('profil')" class="kelola-sub-btn py-2 rounded-lg text-slate-600 cursor-pointer">Toko</button>
+            <button type="button" data-sub="database" onclick="setKelolaSubtab('database')" class="kelola-sub-btn py-2 rounded-lg text-slate-600 cursor-pointer">Data</button>
+          </div>
+
+          <div id="tour-kelola-content" class="space-y-4">
+            <!-- Subtab A: Pengeluaran Harian -->
+            <div id="kelola-view-pengeluaran" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              <div class="space-y-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex items-center justify-between">
+                  <div>
+                    <p class="text-xs text-slate-500">Pengeluaran Hari Ini</p>
+                    <p id="kelola-exp-total" class="text-lg font-extrabold text-rose-600 tabular-nums">Rp 0</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-xs text-slate-500">Laba Bersih Hari Ini</p>
+                    <p id="kelola-net-profit" class="text-lg font-extrabold text-emerald-600 tabular-nums">Rp 0</p>
+                  </div>
+                </div>
+
+                <form onsubmit="handleAddExpense(event)" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                  <h3 class="font-bold text-sm text-slate-900">Catat Pengeluaran Harian</h3>
+                  <div>
+                    <p class="text-xs font-semibold text-slate-600 mb-1.5">Kategori Biaya</p>
+                    <div id="exp-category-pills" class="flex flex-wrap gap-1.5"></div>
+                  </div>
+                  <input id="exp-amount" type="number" inputmode="numeric" min="500" step="500" required placeholder="Nominal Rp (mis: 50000)"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                  <input id="exp-note" type="text" required placeholder="Keterangan (mis: Deterjen cair 5L & Parfum)"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                  <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 active:bg-slate-800 text-white text-sm font-bold cursor-pointer">
+                    + Simpan Pengeluaran
+                  </button>
+                </form>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
+                <h3 class="font-bold text-sm text-slate-900">Riwayat Pengeluaran</h3>
+                <div id="kelola-expenses-list" class="divide-y divide-slate-100"></div>
+              </div>
+            </div>
+
+            <!-- Subtab B: Layanan, Harga & Promo -->
+            <div id="kelola-view-harga" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-bold text-sm text-slate-900">Daftar Layanan &amp; Tarif</h3>
+                  <span class="text-[11px] text-slate-500">Aktif / Ubah Harga</span>
+                </div>
+                <div id="kelola-services-editor" class="divide-y divide-slate-100"></div>
+              </div>
+
+              <div class="space-y-4">
+                <form onsubmit="handleAddService(event)" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                  <h3 class="font-bold text-sm text-slate-900">+ Tambah Layanan Baru</h3>
+                  <input id="new-srv-name" type="text" required placeholder="Nama Layanan (mis: Selimut Tebal)"
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+                  <div class="grid grid-cols-3 gap-2">
+                    <select id="new-srv-cat" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+                      <option value="Kiloan">Kiloan</option>
+                      <option value="Satuan">Satuan</option>
+                    </select>
+                    <input id="new-srv-unit" type="text" required placeholder="Satuan (kg/pcs)" value="pcs"
+                      class="px-3 py-2 rounded-xl border border-slate-300" />
+                    <input id="new-srv-price" type="number" inputmode="numeric" step="500" min="1000" required placeholder="Harga Rp"
+                      class="px-3 py-2 rounded-xl border border-slate-300 tabular-nums" />
+                  </div>
+                  <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold cursor-pointer">
+                    Simpan Layanan Baru
+                  </button>
+                </form>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                  <h3 class="font-bold text-sm text-slate-900">Ongkir Kurir &amp; Daftar Promo</h3>
+                  <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <span class="text-xs font-semibold text-slate-700">Tarif Antar-Jemput</span>
+                    <div class="flex items-center gap-1.5">
+                      <input id="kelola-delivery-input" type="number" inputmode="numeric" step="1000" min="0"
+                        class="w-28 px-2.5 py-1.5 text-right font-bold tabular-nums rounded-xl border border-slate-300" />
+                      <button type="button" onclick="saveDeliveryFee()" class="px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">Simpan</button>
+                    </div>
+                  </div>
+                  <div id="kelola-promos-list" class="space-y-2"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subtab C: Profil Toko & Pengaturan Kecepatan -->
+            <div id="kelola-view-profil" class="hidden max-w-2xl">
+              <form onsubmit="saveStoreProfile(event)" class="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-2xs space-y-3">
+                <h3 class="font-bold text-sm text-slate-900">Profil Toko &amp; Struk</h3>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Nama Usaha Laundry</label>
+                  <input id="prof-name" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-bold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">No. WhatsApp Toko</label>
+                  <input id="prof-phone" type="tel" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Alamat Outlet</label>
+                  <input id="prof-address" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Catatan Bawah Struk (Footer)</label>
+                  <input id="prof-footer" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 space-y-2">
+                  <p class="text-xs font-extrabold text-slate-800">Pengaturan Kecepatan (Jam &amp; Pengali Harga)</p>
+                  <div id="prof-speed-editor" class="space-y-2"></div>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">
+                  Simpan Profil &amp; Pengaturan
+                </button>
+              </form>
+            </div>
+
+            <!-- Subtab D: Backup/Restore, Export CSV & Database Inspector -->
+            <div id="kelola-view-database" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                <h3 class="font-bold text-sm text-slate-900">Backup, Restore &amp; Export Excel</h3>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="downloadBackupJson()" class="py-2.5 px-3 rounded-xl bg-sky-600 text-white text-xs font-extrabold cursor-pointer">
+                    Download Backup (.json)
+                  </button>
+                  <button type="button" onclick="document.getElementById('restore-file-input').click()" class="py-2.5 px-3 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 text-xs font-extrabold cursor-pointer">
+                    Restore Backup (.json)
+                  </button>
+                  <input id="restore-file-input" type="file" accept=".json,application/json" onchange="handleRestoreJson(event)" class="hidden" />
+                </div>
+                <button type="button" onclick="exportOrdersCsv()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
+                  Export Laporan Transaksi (.csv)
+                </button>
+
+                <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+                  <button type="button" onclick="loadDemoData(false)" class="py-2 px-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold cursor-pointer">
+                    Muat Data Contoh
+                  </button>
+                  <button type="button" onclick="openConfirmModal('clear_transactions')" class="py-2 px-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold cursor-pointer">
+                    Reset Semua Transaksi
+                  </button>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-bold text-sm text-slate-900">Inspeksi Tabel Relasional</h3>
+                  <span class="text-[11px] font-mono text-slate-500">localStorage</span>
+                </div>
+                <div id="db-table-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+                <pre id="db-json-viewer" class="bg-slate-950 text-emerald-300 font-mono text-[11px] p-3.5 rounded-xl overflow-x-auto max-h-72 leading-relaxed"></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
 
     <!-- =================================================================== -->
-    <!-- FLOATING STICKY CART BAR (Visible on Kasir Tab when items > 0)      -->
+    <!-- MOBILE FLOATING CART BAR (<1024px when Kasir items > 0)             -->
     <!-- =================================================================== -->
-    <div id="floating-cart-bar" class="hidden fixed bottom-[72px] left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-[420px] pb-safe">
+    <div id="floating-cart-bar" class="hidden lg:hidden fixed bottom-[72px] md:bottom-5 left-1/2 -translate-x-1/2 md:left-auto md:right-6 md:translate-x-0 z-30 w-[94%] max-w-[420px] pb-safe">
       <div class="rounded-2xl bg-slate-900 text-white p-3.5 shadow-xl border border-slate-700/80 flex items-center justify-between gap-3">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
@@ -545,10 +711,10 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- FIXED BOTTOM NAVIGATION BAR (4 Thumb-Friendly Tabs)                 -->
+    <!-- MOBILE FIXED BOTTOM NAVIGATION BAR (<768px only)                    -->
     <!-- =================================================================== -->
-    <nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 z-30 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-1.5 pb-safe">
-      <div class="grid grid-cols-4 gap-1">
+    <nav id="bottom-nav" class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-1.5 pb-safe">
+      <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
         <button type="button" data-tab="beranda" onclick="switchTab('beranda')" class="bnav-btn min-h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
           <span class="text-[11px] font-bold">Beranda</span>
@@ -575,13 +741,13 @@
     </nav>
 
     <!-- =================================================================== -->
-    <!-- BOTTOM SHEET 1: KASIR STEP 2 (CHECKOUT & PEMBAYARAN)                -->
+    <!-- MODAL 1: CHECKOUT SHEET (Slide-Up on Mobile, Centered on Desktop)   -->
     <!-- =================================================================== -->
-    <div id="checkout-sheet" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center">
-      <div class="w-full max-w-md bg-white rounded-t-3xl shadow-2xl max-h-[90vh] flex flex-col animate-slide-up">
+    <div id="checkout-sheet" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end md:items-center justify-center md:p-4">
+      <div class="w-full max-w-md bg-white rounded-t-3xl md:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col animate-slide-up">
         <div class="pt-3 pb-3 px-5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div>
-            <div class="w-10 h-1 bg-slate-300 rounded-full mb-2"></div>
+            <div class="w-10 h-1 bg-slate-300 rounded-full mb-2 md:hidden"></div>
             <h3 class="font-extrabold text-base text-slate-900">Konfirmasi &amp; Pembayaran</h3>
             <p id="chk-cust-summary" class="text-xs text-slate-500">Pelanggan • Kecepatan</p>
           </div>
@@ -589,17 +755,15 @@
         </div>
 
         <div class="p-5 overflow-y-auto space-y-4 flex-1">
-          <!-- Itemized Summary -->
           <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2">
             <p class="text-xs font-extrabold text-slate-700">Rincian Cucian</p>
             <div id="chk-items-list" class="space-y-1.5 text-xs tabular-nums"></div>
           </div>
 
-          <!-- Antar-Jemput & Promo -->
           <div class="space-y-2.5">
             <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200/80">
               <label class="flex items-center gap-2.5 text-xs font-bold text-slate-800 cursor-pointer">
-                <input id="chk-delivery-toggle" type="checkbox" onchange="updateCheckoutCalc()" class="w-5 h-5 rounded text-sky-600" />
+                <input id="chk-delivery-toggle" type="checkbox" onchange="syncCheckoutInputs('sheet')" class="w-5 h-5 rounded text-sky-600" />
                 <span>Antar-Jemput Kurir</span>
               </label>
               <span id="chk-delivery-fee-label" class="text-xs font-extrabold text-slate-700 tabular-nums">Rp 10.000</span>
@@ -607,11 +771,10 @@
 
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Diskon / Promo</label>
-              <select id="chk-promo-select" onchange="updateCheckoutCalc()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-medium"></select>
+              <select id="chk-promo-select" onchange="syncCheckoutInputs('sheet')" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-medium"></select>
             </div>
           </div>
 
-          <!-- Payment Status: 3 Big Pills -->
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1.5">Status Pembayaran</label>
             <div class="grid grid-cols-3 gap-2">
@@ -621,10 +784,9 @@
             </div>
           </div>
 
-          <!-- DP Numeric Input (Conditional) -->
           <div id="chk-dp-box" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2">
             <label class="block text-xs font-bold text-amber-900">Nominal DP Dibayar (Rp)</label>
-            <input id="chk-dp-input" type="number" inputmode="numeric" step="5000" min="0" value="20000" oninput="updateCheckoutCalc()"
+            <input id="chk-dp-input" type="number" inputmode="numeric" step="5000" min="0" value="20000" oninput="syncCheckoutInputs('sheet')"
               class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-white font-extrabold tabular-nums" />
             <div class="flex justify-between text-xs font-bold text-amber-900 tabular-nums">
               <span>Sisa Tagihan Saat Ambil:</span>
@@ -632,7 +794,6 @@
             </div>
           </div>
 
-          <!-- Payment Method -->
           <div id="chk-method-box">
             <label class="block text-xs font-bold text-slate-700 mb-1.5">Metode Pembayaran</label>
             <div class="grid grid-cols-3 gap-2">
@@ -642,7 +803,6 @@
             </div>
           </div>
 
-          <!-- Catatan Khusus -->
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1.5">Catatan Khusus</label>
             <div class="flex flex-wrap gap-1.5 mb-2">
@@ -650,11 +810,10 @@
               <button type="button" onclick="appendChkNote('Jangan pakai pewangi menyengat')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer">+ Tanpa pewangi menyengat</button>
               <button type="button" onclick="appendChkNote('Noda membandel')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer">+ Noda membandel</button>
             </div>
-            <input id="chk-notes" type="text" placeholder="Tulis catatan tambahan jika ada..."
+            <input id="chk-notes" type="text" oninput="syncCheckoutInputs('sheet')" placeholder="Tulis catatan tambahan jika ada..."
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500" />
           </div>
 
-          <!-- Total Breakdown -->
           <div class="bg-slate-900 text-white rounded-2xl p-4 space-y-1.5 text-xs tabular-nums">
             <div class="flex justify-between text-slate-300"><span>Subtotal Layanan</span><span id="chk-subtotal">Rp 0</span></div>
             <div class="flex justify-between text-slate-300"><span>Antar-Jemput</span><span id="chk-deliv-val">Rp 0</span></div>
@@ -676,10 +835,10 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- BOTTOM SHEET 2: MANDATORY RACK / BASKET ASSIGNMENT ON PACKING       -->
+    <!-- MODAL 2: MANDATORY RACK / BASKET ASSIGNMENT                         -->
     <!-- =================================================================== -->
-    <div id="rack-sheet" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center">
-      <div class="w-full max-w-md bg-white rounded-t-3xl shadow-2xl p-5 pb-safe space-y-4 animate-slide-up">
+    <div id="rack-sheet" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end md:items-center justify-center md:p-4">
+      <div class="w-full max-w-md bg-white rounded-t-3xl md:rounded-3xl shadow-2xl p-5 pb-safe space-y-4 animate-slide-up">
         <div class="flex items-start justify-between">
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-teal-50 text-teal-700 border border-teal-200 mb-1">Wajib Isi Nomor Rak</span>
@@ -709,10 +868,10 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- BOTTOM SHEET 3: PAYMENT SETTLEMENT ("LUNASI TAGIHAN")               -->
+    <!-- MODAL 3: PAYMENT SETTLEMENT ("LUNASI TAGIHAN")                      -->
     <!-- =================================================================== -->
-    <div id="settle-sheet" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center">
-      <div class="w-full max-w-md bg-white rounded-t-3xl shadow-2xl p-5 pb-safe space-y-4 animate-slide-up">
+    <div id="settle-sheet" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end md:items-center justify-center md:p-4">
+      <div class="w-full max-w-md bg-white rounded-t-3xl md:rounded-3xl shadow-2xl p-5 pb-safe space-y-4 animate-slide-up">
         <div class="flex items-start justify-between">
           <div>
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200 mb-1">Pelunasan Tagihan</span>
@@ -748,20 +907,19 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- BOTTOM SHEET 4: WHATSAPP + 58MM/80MM RECEIPT + LABEL RAK MODAL      -->
+    <!-- MODAL 4: WHATSAPP + 58MM/80MM RECEIPT + LABEL RAK                   -->
     <!-- =================================================================== -->
-    <div id="receipt-sheet" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center">
-      <div class="w-full max-w-md bg-white rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col animate-slide-up">
+    <div id="receipt-sheet" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end md:items-center justify-center md:p-4">
+      <div class="w-full max-w-md bg-white rounded-t-3xl md:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col animate-slide-up">
         <div class="pt-3 pb-3 px-5 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div>
-            <div class="w-10 h-1 bg-slate-300 rounded-full mb-2"></div>
+            <div class="w-10 h-1 bg-slate-300 rounded-full mb-2 md:hidden"></div>
             <h3 class="font-extrabold text-base text-slate-900">WhatsApp, Struk &amp; Label Rak</h3>
             <p id="rcpt-subtitle" class="text-xs text-slate-500 font-mono">LB-...</p>
           </div>
           <button type="button" onclick="closeReceiptSheet()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">&times;</button>
         </div>
 
-        <!-- 4 Sub-Tabs Inside Sheet -->
         <div class="px-5 pt-3 shrink-0">
           <div class="grid grid-cols-4 bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
             <button type="button" data-rtab="wa" onclick="setReceiptTab('wa')" class="rcpt-tab-btn py-2 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer">WhatsApp</button>
@@ -772,7 +930,6 @@
         </div>
 
         <div class="p-5 overflow-y-auto flex-1">
-          <!-- Sub-view 1: Pesan WhatsApp -->
           <div id="rcpt-view-wa" class="space-y-3">
             <div class="rounded-2xl bg-[#efeae2] p-3.5 border border-slate-200">
               <div id="rcpt-wa-text" class="bg-white rounded-xl rounded-tl-none p-3.5 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed shadow-2xs"></div>
@@ -792,7 +949,6 @@
             </button>
           </div>
 
-          <!-- Sub-view 2: Struk Thermal (58mm / 80mm) & Label Rak Printable Area -->
           <div id="rcpt-view-print" class="hidden space-y-3">
             <div class="flex items-center justify-between">
               <span id="rcpt-print-mode-label" class="text-xs font-extrabold text-slate-700">Format Kertas 58mm</span>
@@ -809,10 +965,10 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- BOTTOM SHEET 5: CONFIRMATION MODAL (NO window.confirm)              -->
+    <!-- MODAL 5: CONFIRMATION DIALOG                                        -->
     <!-- =================================================================== -->
-    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center">
-      <div class="w-full max-w-md bg-white rounded-t-3xl p-5 pb-safe space-y-4 animate-slide-up">
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end md:items-center justify-center md:p-4">
+      <div class="w-full max-w-md bg-white rounded-t-3xl md:rounded-3xl p-5 pb-safe space-y-4 animate-slide-up">
         <h3 id="confirm-modal-title" class="font-extrabold text-base text-slate-900">Konfirmasi</h3>
         <p id="confirm-modal-desc" class="text-xs text-slate-600 leading-relaxed"></p>
         <div class="grid grid-cols-2 gap-2.5">
@@ -823,9 +979,9 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- NON-BLOCKING ANIMATED 6-STEP WALKTHROUGH ("TUR PANDUAN")            -->
+    <!-- ADAPTIVE 6-STEP WALKTHROUGH ("TUR INTERAKTIF")                      -->
     <!-- =================================================================== -->
-    <div id="tour-card" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] w-[93%] max-w-[416px] bg-slate-900/95 backdrop-blur-md text-white rounded-2xl border border-sky-400/60 shadow-2xl p-4 space-y-2.5 animate-fade-in">
+    <div id="tour-card" class="hidden fixed top-16 md:top-auto md:bottom-6 left-1/2 -translate-x-1/2 md:left-auto md:right-6 md:translate-x-0 z-[60] w-[93%] max-w-[400px] bg-slate-900/95 backdrop-blur-md text-white rounded-2xl border border-sky-400/60 shadow-2xl p-4 space-y-2.5 animate-fade-in">
       <div class="w-full h-1 bg-white/15 rounded-full overflow-hidden">
         <div id="tour-progress" class="h-full bg-gradient-to-r from-sky-400 to-teal-400 transition-all duration-500" style="width: 16.6%"></div>
       </div>
@@ -863,9 +1019,63 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- JAVASCRIPT APPLICATION LOGIC & VERSIONED LOCALSTORAGE PERSISTENCE     -->
+  <!-- JAVASCRIPT ANTI-ZOOM GUARDS, PERSISTENCE & APPLICATION LOGIC          -->
   <!-- ===================================================================== -->
   <script>
+    // =========================================================================
+    // 1. STRICT MULTI-LAYERED ANTI-ZOOM EVENT GUARDS
+    // =========================================================================
+    (function initAntiZoomGuards() {
+      // Block 2-finger pinch-to-zoom on touchscreens
+      document.addEventListener('touchstart', function (e) {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener('touchmove', function (e) {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      // Block iOS Safari native gesture zoom events
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (evtName) {
+        document.addEventListener(evtName, function (e) {
+          e.preventDefault();
+        }, { passive: false });
+      });
+
+      // Block accidental double-tap viewport zoom on non-interactive surfaces
+      // while allowing rapid consecutive taps on <button> / interactive controls
+      let lastTouchEndTime = 0;
+      document.addEventListener('touchend', function (e) {
+        const now = Date.now();
+        const isInteractive = e.target && e.target.closest('button, a, input, select, textarea, label, [role="button"]');
+        if (now - lastTouchEndTime <= 300 && !isInteractive) {
+          e.preventDefault();
+        }
+        lastTouchEndTime = now;
+      }, { passive: false });
+
+      // Block trackpad pinch / Ctrl+wheel zoom on laptops & desktops
+      document.addEventListener('wheel', function (e) {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      // Block Ctrl/Cmd + (+, -, =, 0) keyboard zoom shortcuts
+      document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '_', '0'].includes(e.key)) {
+          e.preventDefault();
+        }
+      });
+    })();
+
+    // =========================================================================
+    // 2. PERSISTENT STORAGE ENGINE (CLEAN START BY DEFAULT)
+    // =========================================================================
     const KEYS = {
       PROFILE: 'lb_profile',
       CUSTOMERS: 'lb_customers',
@@ -926,9 +1136,6 @@
       ];
     }
 
-    // =========================================================================
-    // PERSISTENT STORAGE ENGINE (CLEAN START BY DEFAULT)
-    // =========================================================================
     function readJson(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -968,11 +1175,10 @@
       writeJson(KEYS.SEQ, db.seq);
     }
 
-    // Ensure initial defaults are saved on very first load
     persistAll();
 
     // =========================================================================
-    // APP UI STATE
+    // 3. APP UI STATE & HELPERS
     // =========================================================================
     let currentTab = 'beranda';
     let kasir = {
@@ -981,13 +1187,18 @@
       catFilter: 'ALL',
       cart: [],
       payStatus: 'Lunas di Awal',
-      payMethod: 'Tunai'
+      payMethod: 'Tunai',
+      hasDelivery: false,
+      promoId: 'NONE',
+      dpAmount: 20000,
+      notes: ''
     };
 
     let prosesFilter = 'ALL';
     let pendingRackOrderId = null;
     let pendingSettleOrderId = null;
     let settleMethod = 'Tunai';
+    let settleAndComplete = false;
 
     let activeReceiptOrderId = null;
     let activeReceiptTab = 'wa';
@@ -997,9 +1208,6 @@
     let selectedDbTable = 'orders';
     let pendingConfirmAction = null;
 
-    // =========================================================================
-    // DATE, NUMBER & PHONE HELPERS
-    // =========================================================================
     function rp(num) {
       return 'Rp ' + Math.round(Number(num) || 0).toLocaleString('id-ID');
     }
@@ -1078,7 +1286,7 @@
     }
 
     // =========================================================================
-    // DEMO DATA LOADER & CLEAR TO 0
+    // 4. DEMO DATA LOADER & CLEAR TO 0
     // =========================================================================
     function loadDemoData(silent = false) {
       const now = Date.now();
@@ -1190,7 +1398,7 @@
     }
 
     // =========================================================================
-    // NAVIGATION
+    // 5. NAVIGATION (MOBILE BOTTOM BAR & TABLET/DESKTOP SIDEBAR)
     // =========================================================================
     function switchTab(tab, optionalProsesFilter = null) {
       currentTab = tab;
@@ -1207,11 +1415,18 @@
           : 'bnav-btn min-h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer';
       });
 
+      document.querySelectorAll('.snav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'snav-btn w-full px-3.5 py-3 rounded-xl flex items-center justify-between text-sm font-extrabold bg-sky-50 text-sky-700 border border-sky-200/70 transition-colors cursor-pointer'
+          : 'snav-btn w-full px-3.5 py-3 rounded-xl flex items-center justify-between text-sm font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer';
+      });
+
       renderAll();
     }
 
     // =========================================================================
-    // TAB 1: BERANDA (REAL-TIME OPERATIONAL DASHBOARD)
+    // 6. TAB 1: BERANDA (REAL-TIME OPERATIONAL DASHBOARD)
     // =========================================================================
     function setDashboardToday() {
       const picker = document.getElementById('dash-date-picker');
@@ -1226,13 +1441,11 @@
 
       document.getElementById('dash-period-label').textContent = isToday ? 'Ringkasan Hari Ini' : `Laporan ${selectedDate}`;
 
-      // Show clean-start banner if 0 orders total
       const hasAnyOrders = db.orders.length > 0;
       const hasDemoOrders = db.orders.some(o => o.is_demo);
       document.getElementById('empty-state-banner').classList.toggle('hidden', hasAnyOrders);
       document.getElementById('demo-active-banner').classList.toggle('hidden', !hasDemoOrders);
 
-      // Filter orders created on selected date
       const dateOrders = db.orders.filter(o => getLocalDateStr(new Date(o.created_at)) === selectedDate);
       const dateExpenses = db.expenses.filter(e => getLocalDateStr(new Date(e.created_at)) === selectedDate);
 
@@ -1242,7 +1455,6 @@
       const totalExp = dateExpenses.reduce((s, e) => s + e.amount, 0);
       const labaBersih = omzet - totalExp;
 
-      // Real-time operational queues (across all active orders)
       const urgentOrders = db.orders
         .filter(o => (o.speed_tier === 'Express' || o.speed_tier === 'Kilat') && !['Siap Diambil', 'Selesai'].includes(o.status))
         .sort((a, b) => new Date(a.deadline_at) - new Date(b.deadline_at));
@@ -1267,10 +1479,9 @@
       document.getElementById('dash-menumpuk-count').textContent = `${overdueOrders.length} Order`;
       document.getElementById('dash-diproses-count').textContent = `${activeProcessingCount} Order`;
 
-      // Urgent Countdown Cards
       const urgentEl = document.getElementById('dash-urgent-list');
       if (urgentOrders.length === 0) {
-        urgentEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Belum ada order Express/Kilat aktif.</p>`;
+        urgentEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Belum ada order Express/Kilat aktif.</p>`;
       } else {
         urgentEl.innerHTML = urgentOrders.map(o => {
           const cust = db.customers.find(c => c.id === o.customer_id) || { name: 'Pelanggan' };
@@ -1291,10 +1502,9 @@
         }).join('');
       }
 
-      // Overdue >24h Ready Cards
       const overdueEl = document.getElementById('dash-overdue-list');
       if (overdueOrders.length === 0) {
-        overdueEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Tidak ada cucian menumpuk &gt;24 jam di rak.</p>`;
+        overdueEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Tidak ada cucian menumpuk &gt;24 jam di rak.</p>`;
       } else {
         overdueEl.innerHTML = overdueOrders.map(o => {
           const cust = db.customers.find(c => c.id === o.customer_id) || { name: 'Pelanggan' };
@@ -1331,7 +1541,7 @@
     }
 
     // =========================================================================
-    // TAB 2: KASIR (MOBILE-FIRST 2-STEP POS)
+    // 7. TAB 2: KASIR POS (UNIFIED MOBILE + SPLIT-SCREEN DESKTOP)
     // =========================================================================
     function onKasirCustomerInput() {
       const qName = (document.getElementById('kasir-name').value || '').trim().toLowerCase();
@@ -1354,6 +1564,7 @@
       }
 
       renderKasirCustomerSuggestions();
+      updateCheckoutCalc();
     }
 
     function renderKasirCustomerSuggestions() {
@@ -1462,6 +1673,19 @@
         `;
       }).join('');
 
+      // Populate promo dropdowns for both mobile sheet and desktop split panel
+      const promoHtml = db.promos
+        .filter(p => p.active)
+        .map(p => `<option value="${p.id}" ${p.id === kasir.promoId ? 'selected' : ''}>${p.label}</option>`)
+        .join('');
+      document.getElementById('chk-promo-select').innerHTML = promoHtml;
+      document.getElementById('desk-promo-select').innerHTML = promoHtml;
+      document.getElementById('chk-delivery-fee-label').textContent = rp(db.profile.delivery_fee);
+      document.getElementById('desk-delivery-fee-label').textContent = rp(db.profile.delivery_fee);
+
+      setChkPayStatus(kasir.payStatus);
+      setChkPayMethod(kasir.payMethod);
+      updateCheckoutCalc();
       updateFloatingCartBar();
     }
 
@@ -1510,9 +1734,17 @@
     function resetKasirForm() {
       kasir.selectedCustomerId = null;
       kasir.cart = [];
+      kasir.hasDelivery = false;
+      kasir.promoId = 'NONE';
+      kasir.dpAmount = 20000;
+      kasir.notes = '';
       document.getElementById('kasir-name').value = '';
       document.getElementById('kasir-phone').value = '';
       document.getElementById('kasir-address').value = '';
+      document.getElementById('chk-delivery-toggle').checked = false;
+      document.getElementById('desk-delivery-toggle').checked = false;
+      document.getElementById('chk-notes').value = '';
+      document.getElementById('desk-notes').value = '';
       onKasirCustomerInput();
       renderKasirTab();
     }
@@ -1537,9 +1769,31 @@
       bar.classList.remove('hidden');
     }
 
-    // =========================================================================
-    // CHECKOUT BOTTOM SHEET (STEP 2 OF KASIR)
-    // =========================================================================
+    function syncCheckoutInputs(source) {
+      if (source === 'desk') {
+        kasir.hasDelivery = document.getElementById('desk-delivery-toggle').checked;
+        kasir.promoId = document.getElementById('desk-promo-select').value;
+        kasir.dpAmount = Math.max(0, Number(document.getElementById('desk-dp-input').value) || 0);
+        kasir.notes = document.getElementById('desk-notes').value;
+
+        document.getElementById('chk-delivery-toggle').checked = kasir.hasDelivery;
+        document.getElementById('chk-promo-select').value = kasir.promoId;
+        document.getElementById('chk-dp-input').value = kasir.dpAmount;
+        document.getElementById('chk-notes').value = kasir.notes;
+      } else {
+        kasir.hasDelivery = document.getElementById('chk-delivery-toggle').checked;
+        kasir.promoId = document.getElementById('chk-promo-select').value;
+        kasir.dpAmount = Math.max(0, Number(document.getElementById('chk-dp-input').value) || 0);
+        kasir.notes = document.getElementById('chk-notes').value;
+
+        document.getElementById('desk-delivery-toggle').checked = kasir.hasDelivery;
+        document.getElementById('desk-promo-select').value = kasir.promoId;
+        document.getElementById('desk-dp-input').value = kasir.dpAmount;
+        document.getElementById('desk-notes').value = kasir.notes;
+      }
+      updateCheckoutCalc();
+    }
+
     function openCheckoutSheet() {
       const nameVal = document.getElementById('kasir-name').value.trim();
       const phoneVal = document.getElementById('kasir-phone').value.trim();
@@ -1554,14 +1808,6 @@
       }
 
       document.getElementById('chk-cust-summary').textContent = `${nameVal} (${phoneVal}) • ${kasir.speedTier}`;
-      document.getElementById('chk-delivery-fee-label').textContent = rp(db.profile.delivery_fee);
-
-      const promoSel = document.getElementById('chk-promo-select');
-      promoSel.innerHTML = db.promos
-        .filter(p => p.active)
-        .map(p => `<option value="${p.id}">${p.label}</option>`)
-        .join('');
-
       setChkPayStatus(kasir.payStatus);
       setChkPayMethod(kasir.payMethod);
       updateCheckoutCalc();
@@ -1581,7 +1827,9 @@
           : 'chk-pstatus-btn py-2.5 px-2 rounded-xl text-xs font-extrabold border border-slate-200 bg-white text-slate-700 cursor-pointer';
       });
       document.getElementById('chk-dp-box').classList.toggle('hidden', status !== 'DP');
+      document.getElementById('desk-dp-box').classList.toggle('hidden', status !== 'DP');
       document.getElementById('chk-method-box').classList.toggle('hidden', status === 'Bayar Saat Ambil');
+      document.getElementById('desk-method-box').classList.toggle('hidden', status === 'Bayar Saat Ambil');
       updateCheckoutCalc();
     }
 
@@ -1596,10 +1844,11 @@
     }
 
     function appendChkNote(text) {
-      const inp = document.getElementById('chk-notes');
-      const cur = inp.value.trim();
-      if (!cur) inp.value = text;
-      else if (!cur.includes(text)) inp.value = `${cur}, ${text}`;
+      const cur = (kasir.notes || '').trim();
+      if (!cur) kasir.notes = text;
+      else if (!cur.includes(text)) kasir.notes = `${cur}, ${text}`;
+      document.getElementById('chk-notes').value = kasir.notes;
+      document.getElementById('desk-notes').value = kasir.notes;
     }
 
     function updateCheckoutCalc() {
@@ -1607,24 +1856,30 @@
       const speedObj = tiers.find(s => s.id === kasir.speedTier) || tiers[0];
       let subtotal = 0;
 
-      document.getElementById('chk-items-list').innerHTML = kasir.cart.map(item => {
-        const srv = db.services.find(s => s.id === item.service_id);
-        const unitPrice = Math.round(srv.base_price * speedObj.mult);
-        const lineTotal = Math.round(unitPrice * item.qty);
-        subtotal += lineTotal;
-        return `
-          <div class="flex justify-between text-slate-700">
-            <span>${srv.name} (${item.qty} ${srv.unit})</span>
-            <span class="font-bold text-slate-900">${rp(lineTotal)}</span>
-          </div>
-        `;
-      }).join('');
+      const itemsHtml = kasir.cart.length === 0
+        ? `<p class="text-slate-400 text-center py-3">Belum ada item di keranjang.</p>`
+        : kasir.cart.map(item => {
+            const srv = db.services.find(s => s.id === item.service_id);
+            const unitPrice = Math.round(srv.base_price * speedObj.mult);
+            const lineTotal = Math.round(unitPrice * item.qty);
+            subtotal += lineTotal;
+            return `
+              <div class="flex justify-between text-slate-700">
+                <span>${srv.name} (${item.qty} ${srv.unit})</span>
+                <span class="font-bold text-slate-900">${rp(lineTotal)}</span>
+              </div>
+            `;
+          }).join('');
 
-      const hasDeliv = document.getElementById('chk-delivery-toggle').checked;
-      let delivFee = hasDeliv ? (Number(db.profile.delivery_fee) || 0) : 0;
+      document.getElementById('chk-items-list').innerHTML = itemsHtml;
+      document.getElementById('desk-chk-items-list').innerHTML = itemsHtml;
+      document.getElementById('desk-cart-badge').textContent = `${kasir.cart.length} Item`;
 
-      const promoId = document.getElementById('chk-promo-select').value;
-      const promo = db.promos.find(p => p.id === promoId);
+      const nameVal = (document.getElementById('kasir-name').value || '').trim() || 'Pelanggan Baru';
+      document.getElementById('desk-chk-cust-summary').textContent = `${nameVal} • ${kasir.speedTier}`;
+
+      let delivFee = kasir.hasDelivery ? (Number(db.profile.delivery_fee) || 0) : 0;
+      const promo = db.promos.find(p => p.id === kasir.promoId);
       let disc = 0;
       if (promo) {
         if (promo.type === 'percent') disc = Math.round(subtotal * (promo.value / 100));
@@ -1633,15 +1888,17 @@
       }
 
       const grandTotal = Math.max(0, subtotal + delivFee - disc);
-      document.getElementById('chk-subtotal').textContent = rp(subtotal);
-      document.getElementById('chk-deliv-val').textContent = rp(delivFee);
-      document.getElementById('chk-disc-val').textContent = `- ${rp(disc)}`;
-      document.getElementById('chk-grand-total').textContent = rp(grandTotal);
 
-      if (kasir.payStatus === 'DP') {
-        const dpVal = Math.max(0, Number(document.getElementById('chk-dp-input').value) || 0);
-        document.getElementById('chk-dp-remaining').textContent = rp(Math.max(0, grandTotal - dpVal));
-      }
+      ['chk', 'desk'].forEach(prefix => {
+        document.getElementById(`${prefix}-subtotal`).textContent = rp(subtotal);
+        document.getElementById(`${prefix}-deliv-val`).textContent = rp(delivFee);
+        document.getElementById(`${prefix}-disc-val`).textContent = `- ${rp(disc)}`;
+        document.getElementById(`${prefix}-grand-total`).textContent = rp(grandTotal);
+        if (kasir.payStatus === 'DP') {
+          const rem = Math.max(0, grandTotal - kasir.dpAmount);
+          document.getElementById(`${prefix}-dp-remaining`).textContent = rp(rem);
+        }
+      });
 
       return { subtotal, delivFee, disc, grandTotal, speedObj };
     }
@@ -1649,12 +1906,21 @@
     function submitNewOrder() {
       const nameVal = document.getElementById('kasir-name').value.trim();
       const rawPhone = document.getElementById('kasir-phone').value.trim();
+      if (!nameVal || !rawPhone) {
+        showToast('Isi Nama & Nomor WA pelanggan dulu ya!', 'error');
+        document.getElementById('kasir-name').focus();
+        return;
+      }
+      if (kasir.cart.length === 0) {
+        showToast('Pilih minimal 1 item cucian.', 'error');
+        return;
+      }
+
       const normPhone = normalizeWaPhone(rawPhone);
       const addrVal = document.getElementById('kasir-address').value.trim() || '-';
-      const notesVal = document.getElementById('chk-notes').value.trim();
+      const notesVal = (kasir.notes || '').trim();
       const calc = updateCheckoutCalc();
 
-      // Auto-save or update customer
       let customer = db.customers.find(c =>
         c.id === kasir.selectedCustomerId || (normPhone && c.phone === normPhone)
       );
@@ -1678,7 +1944,7 @@
       if (kasir.payStatus === 'Lunas di Awal') {
         paidAmount = calc.grandTotal;
       } else if (kasir.payStatus === 'DP') {
-        paidAmount = Math.min(calc.grandTotal, Math.max(0, Number(document.getElementById('chk-dp-input').value) || 0));
+        paidAmount = Math.min(calc.grandTotal, kasir.dpAmount);
       }
 
       const orderCode = generateOrderCode();
@@ -1698,7 +1964,7 @@
         paid_at: paidAmount > 0 ? new Date().toISOString() : null,
         delivery_fee: calc.delivFee,
         discount_amount: calc.disc,
-        promo_id: document.getElementById('chk-promo-select').value,
+        promo_id: kasir.promoId,
         total_amount: calc.grandTotal,
         paid_amount: paidAmount,
         payment_status: kasir.payStatus,
@@ -1727,9 +1993,6 @@
 
       closeCheckoutSheet();
       resetKasirForm();
-      document.getElementById('chk-notes').value = '';
-      document.getElementById('chk-delivery-toggle').checked = false;
-
       setDashboardToday();
       renderAll();
       showToast(`Order ${orderCode} berhasil disimpan!`);
@@ -1737,7 +2000,7 @@
     }
 
     // =========================================================================
-    // TAB 3: PROSES (ONE-CLICK WORKFLOW BOARD & SETTLEMENT)
+    // 8. TAB 3: PROSES (ONE-CLICK WORKFLOW BOARD & SETTLEMENT)
     // =========================================================================
     function renderProsesTab() {
       const pills = [
@@ -1754,7 +2017,7 @@
         const active = prosesFilter === p.id;
         return `
           <button type="button" onclick="setProsesFilter('${p.id}')"
-            class="shrink-0 px-3 py-2 rounded-full text-xs font-extrabold border transition-all cursor-pointer flex items-center gap-1.5 ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">
+            class="shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold border transition-all cursor-pointer flex items-center gap-1.5 ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">
             <span>${p.label}</span>
             <span class="px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${active ? 'bg-sky-500 text-white' : 'bg-slate-100 text-slate-600'}">${p.count}</span>
           </button>
@@ -1780,7 +2043,7 @@
 
       const listEl = document.getElementById('tour-proses-list');
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-400">Belum ada cucian pada kategori ini.</div>`;
+        listEl.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-400">Belum ada cucian pada kategori ini.</div>`;
         return;
       }
 
@@ -1819,46 +2082,50 @@
           : `<span class="flex-1 py-2 text-center rounded-xl bg-emerald-50 text-emerald-700 text-xs font-extrabold border border-emerald-200">Selesai Diambil ✓</span>`;
 
         return `
-          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-mono text-xs font-extrabold text-slate-900">${o.code}</span>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${speedBadge}">${o.speed_tier.toUpperCase()}</span>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">${o.status}</span>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs flex flex-col justify-between space-y-3">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono text-xs font-extrabold text-slate-900">${o.code}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${speedBadge}">${o.speed_tier.toUpperCase()}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">${o.status}</span>
+                </div>
+                ${(o.speed_tier === 'Express' || o.speed_tier === 'Kilat') && !['Siap Diambil', 'Selesai'].includes(o.status)
+                  ? `<span data-countdown="${o.deadline_at}" class="font-mono text-[11px] font-extrabold text-rose-600 tabular-nums">${formatCountdown(o.deadline_at)}</span>`
+                  : `<span class="text-[11px] text-slate-400 tabular-nums">${formatIndoDateTime(o.deadline_at)}</span>`}
               </div>
-              ${(o.speed_tier === 'Express' || o.speed_tier === 'Kilat') && !['Siap Diambil', 'Selesai'].includes(o.status)
-                ? `<span data-countdown="${o.deadline_at}" class="font-mono text-[11px] font-extrabold text-rose-600 tabular-nums">${formatCountdown(o.deadline_at)}</span>`
-                : `<span class="text-[11px] text-slate-400 tabular-nums">${formatIndoDateTime(o.deadline_at)}</span>`}
+
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-sm font-extrabold text-slate-900 truncate">${cust.name}</p>
+                  <p class="text-xs text-slate-600 mt-0.5">${itemText}</p>
+                </div>
+                ${o.rack_number ? `<span class="shrink-0 px-2.5 py-1 rounded-lg bg-teal-600 text-white font-mono text-xs font-extrabold shadow-2xs">${o.rack_number}</span>` : ''}
+              </div>
+
+              ${o.notes ? `<div class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] font-semibold text-amber-900">📝 ${o.notes}</div>` : ''}
             </div>
 
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <p class="text-sm font-extrabold text-slate-900 truncate">${cust.name}</p>
-                <p class="text-xs text-slate-600 mt-0.5">${itemText}</p>
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between pt-1 gap-2">
+                <div class="flex items-center gap-1.5">
+                  ${payBadge}
+                  ${sisa > 0 ? `<button type="button" onclick="openSettleSheet('${o.id}')" class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-extrabold cursor-pointer">Lunasi</button>` : ''}
+                </div>
+                <span class="text-xs font-bold text-slate-500 tabular-nums">Total: ${rp(o.total_amount)}</span>
               </div>
-              ${o.rack_number ? `<span class="shrink-0 px-2.5 py-1 rounded-lg bg-teal-600 text-white font-mono text-xs font-extrabold shadow-2xs">${o.rack_number}</span>` : ''}
-            </div>
 
-            ${o.notes ? `<div class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] font-semibold text-amber-900">📝 ${o.notes}</div>` : ''}
-
-            <div class="flex items-center justify-between pt-1 gap-2">
-              <div class="flex items-center gap-1.5">
-                ${payBadge}
-                ${sisa > 0 ? `<button type="button" onclick="openSettleSheet('${o.id}')" class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-extrabold cursor-pointer">Lunasi</button>` : ''}
+              <div class="pt-2 border-t border-slate-100 flex items-center gap-1.5">
+                <button type="button" onclick="openReceiptSheet('${o.id}', 'wa')"
+                  class="py-2.5 px-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-extrabold cursor-pointer">
+                  WhatsApp
+                </button>
+                <button type="button" onclick="openReceiptSheet('${o.id}', '58mm')"
+                  class="py-2.5 px-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold cursor-pointer">
+                  Struk / Label
+                </button>
+                ${actionBtn}
               </div>
-              <span class="text-xs font-bold text-slate-500 tabular-nums">Total: ${rp(o.total_amount)}</span>
-            </div>
-
-            <div class="pt-2 border-t border-slate-100 flex items-center gap-1.5">
-              <button type="button" onclick="openReceiptSheet('${o.id}', 'wa')"
-                class="py-2.5 px-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-extrabold cursor-pointer">
-                WhatsApp
-              </button>
-              <button type="button" onclick="openReceiptSheet('${o.id}', '58mm')"
-                class="py-2.5 px-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-extrabold cursor-pointer">
-                Struk / Label
-              </button>
-              ${actionBtn}
             </div>
           </div>
         `;
@@ -1897,7 +2164,7 @@
     }
 
     // =========================================================================
-    // MANDATORY RACK / BASKET BOTTOM SHEET
+    // 9. RACK ASSIGNMENT, SETTLEMENT & WHATSAPP/THERMAL RECEIPT MODALS
     // =========================================================================
     function openRackSheet(orderId) {
       const order = db.orders.find(o => o.id === orderId);
@@ -1946,11 +2213,6 @@
       }
       closeRackSheet();
     }
-
-    // =========================================================================
-    // PAYMENT SETTLEMENT SHEET ("LUNASI TAGIHAN")
-    // =========================================================================
-    let settleAndComplete = false;
 
     function openSettleSheet(orderId, alsoComplete = false) {
       const order = db.orders.find(o => o.id === orderId);
@@ -2004,9 +2266,6 @@
       closeSettleSheet();
     }
 
-    // =========================================================================
-    // WHATSAPP PREVIEW + 58MM/80MM THERMAL RECEIPT + BASKET LABEL MODAL
-    // =========================================================================
     function openReceiptSheet(orderId, initialTab = 'wa') {
       activeReceiptOrderId = orderId;
       const order = db.orders.find(o => o.id === orderId);
@@ -2167,7 +2426,7 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
     }
 
     // =========================================================================
-    // TAB 4: KELOLA (PENGELUARAN, LAYANAN, PROFIL TOKO, BACKUP & DATA)
+    // 10. TAB 4: KELOLA (EXPENSES, SERVICES, STORE PROFILE, BACKUP & DATA)
     // =========================================================================
     function setKelolaSubtab(sub) {
       kelolaSubtab = sub;
@@ -2195,7 +2454,6 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
       document.getElementById('kelola-exp-total').textContent = rp(totalExp);
       document.getElementById('kelola-net-profit').textContent = rp(omzet - totalExp);
 
-      // Expense Categories
       document.getElementById('exp-category-pills').innerHTML = EXPENSE_CATEGORIES.map(cat => {
         const active = selectedExpCat === cat;
         return `
@@ -2206,7 +2464,6 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
         `;
       }).join('');
 
-      // Expenses List
       const expListEl = document.getElementById('kelola-expenses-list');
       if (db.expenses.length === 0) {
         expListEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Belum ada pengeluaran tercatat.</p>`;
@@ -2228,7 +2485,6 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
         `).join('');
       }
 
-      // Services Editor
       document.getElementById('kelola-services-editor').innerHTML = db.services.map(s => `
         <div class="py-2.5 flex items-center justify-between gap-2">
           <div class="min-w-0 flex items-center gap-2">
@@ -2248,7 +2504,6 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
 
       document.getElementById('kelola-delivery-input').value = db.profile.delivery_fee;
 
-      // Promos
       document.getElementById('kelola-promos-list').innerHTML = db.promos
         .filter(p => p.id !== 'NONE')
         .map(p => `
@@ -2258,7 +2513,6 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
           </div>
         `).join('');
 
-      // Store Profile Form
       document.getElementById('prof-name').value = db.profile.store_name;
       document.getElementById('prof-phone').value = db.profile.phone;
       document.getElementById('prof-address').value = db.profile.address;
@@ -2278,7 +2532,6 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
         </div>
       `).join('');
 
-      // Relational Database Inspector
       const tables = ['customers', 'services', 'orders', 'order_items', 'expenses'];
       document.getElementById('db-table-pills').innerHTML = tables.map(t => {
         const active = selectedDbTable === t;
@@ -2369,6 +2622,7 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
     function saveDeliveryFee() {
       db.profile.delivery_fee = Math.max(0, Number(document.getElementById('kelola-delivery-input').value) || 0);
       persistAll();
+      renderAll();
       showToast(`Tarif kurir diubah ke ${rp(db.profile.delivery_fee)}`);
     }
 
@@ -2377,6 +2631,7 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
       if (p) {
         p.active = checked;
         persistAll();
+        renderAll();
         showToast(`Promo ${p.label} ${checked ? 'aktif' : 'nonaktif'}`);
       }
     }
@@ -2401,9 +2656,6 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
       showToast('Profil toko & pengaturan berhasil disimpan!');
     }
 
-    // =========================================================================
-    // BACKUP (.JSON), RESTORE (.JSON) & EXPORT (.CSV)
-    // =========================================================================
     function downloadBackupJson() {
       const payload = {
         exported_at: new Date().toISOString(),
@@ -2483,9 +2735,6 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
       showToast('Laporan CSV siap dibuka di Excel / Google Sheets!');
     }
 
-    // =========================================================================
-    // CUSTOM CONFIRMATION MODAL (NO window.confirm)
-    // =========================================================================
     function openConfirmModal(action) {
       pendingConfirmAction = action;
       if (action === 'clear_transactions') {
@@ -2508,14 +2757,14 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
     }
 
     // =========================================================================
-    // ANIMATED 6-STEP INTERACTIVE WALKTHROUGH ("TUR PANDUAN")
+    // 11. ADAPTIVE 6-STEP WALKTHROUGH ("TUR INTERAKTIF")
     // =========================================================================
     const TOUR_STEPS = [
       {
         tab: 'beranda',
         target: 'tour-beranda-hero',
         title: '1. Dashboard Omzet & Laba Bersih',
-        desc: 'Pantau Omzet Hari Ini, Laba Bersih otomatis, Kas Masuk, dan Piutang Belum Lunas secara real-time dari layar HP.'
+        desc: 'Pantau Omzet Hari Ini, Laba Bersih otomatis, Kas Masuk, dan Piutang secara real-time di HP, Tablet, maupun Desktop.'
       },
       {
         tab: 'beranda',
@@ -2526,14 +2775,14 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
       {
         tab: 'kasir',
         target: 'tour-kasir-form',
-        title: '3. Kasir HP: Campur Kiloan & Satuan',
-        desc: 'Cari pelanggan otomatis, pilih kecepatan Reguler/Kilat/Express, lalu campur kiloan (desimal kg) & satuan dalam 1 nota.'
+        title: '3. Kasir Anti-Zoom: Kiloan & Satuan',
+        desc: 'Input cepat tanpa layar ter-zoom saat tap cepat +0.5/+1 kg. Campur layanan kiloan & satuan dalam satu nota.'
       },
       {
         tab: 'proses',
         target: 'tour-proses-list',
         title: '4. Papan Proses 1-Klik & Wajib Rak',
-        desc: 'Geser tahapan cucian satu tangan. Saat packing selesai, sistem mewajibkan input Nomor Rak sebelum Siap Diambil.'
+        desc: 'Geser tahapan cucian dengan mudah. Saat packing selesai, sistem mewajibkan input Nomor Rak sebelum Siap Diambil.'
       },
       {
         tab: 'proses',
@@ -2579,7 +2828,7 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
       document.getElementById('tour-card').classList.add('hidden');
       if (tour.injectedTempDemo) {
         tour.injectedTempDemo = false;
-        showToast('Tur selesai! Klik "Kosongkan ke Rp 0" jika siap mulai transaksi asli.');
+        showToast('Tur selesai! Klik "Reset ke Rp 0" jika siap mulai transaksi asli.');
       }
     }
 
@@ -2610,7 +2859,7 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
 
       setTimeout(() => {
         const target = document.getElementById(step.target);
-        if (target && !step.openReceipt) {
+        if (target && !step.openReceipt && target.offsetParent !== null) {
           target.classList.add('tour-highlight');
           target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
@@ -2662,13 +2911,21 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
       if (tx) tx.textContent = 'Auto-Play';
     }
 
+    window.addEventListener('resize', () => {
+      if (tour.active) renderTour();
+    });
+
     // =========================================================================
-    // GLOBAL RENDER & LIVE CLOCK TICKER
+    // 12. GLOBAL RENDER & LIVE CLOCK TICKER
     // =========================================================================
     function renderAll() {
-      document.getElementById('header-store-name').textContent = db.profile.store_name || 'Laundry Blessing';
+      const storeName = db.profile.store_name || 'Laundry Blessing';
+      document.getElementById('header-store-name').textContent = storeName;
+      document.getElementById('sidebar-store-name').textContent = storeName;
+
       const activeCount = db.orders.filter(o => o.status !== 'Selesai').length;
       document.getElementById('bnav-proses-badge').textContent = activeCount;
+      document.getElementById('snav-proses-badge').textContent = activeCount;
 
       renderBeranda();
       renderKasirTab();
@@ -2682,10 +2939,12 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
         const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const clockEl = document.getElementById('header-clock');
-        if (clockEl) {
-          clockEl.textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} • ${timeStr}`;
-        }
+        const label = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} • ${timeStr}`;
+
+        const mobileClock = document.getElementById('header-clock');
+        const sidebarClock = document.getElementById('sidebar-clock');
+        if (mobileClock) mobileClock.textContent = label;
+        if (sidebarClock) sidebarClock.textContent = label;
 
         document.querySelectorAll('[data-countdown]').forEach(el => {
           const iso = el.getAttribute('data-countdown');
