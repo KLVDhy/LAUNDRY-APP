@@ -131,7 +131,7 @@
             </svg>
           </div>
           <div class="min-w-0">
-            <h1 id="sidebar-store-name" class="font-extrabold text-base leading-tight text-slate-900 truncate">Laundry Blessing</h1>
+            <h1 id="sidebar-store-name" class="font-extrabold text-base leading-tight text-slate-900 truncate">WINDYS LAUNDRY</h1>
             <p class="text-[11px] font-semibold text-teal-700">POS &amp; Operasional</p>
           </div>
         </div>
@@ -192,7 +192,7 @@
             </svg>
           </div>
           <div class="min-w-0">
-            <h1 id="header-store-name" class="font-extrabold text-[15px] leading-tight text-slate-900 truncate">Laundry Blessing</h1>
+            <h1 id="header-store-name" class="font-extrabold text-[15px] leading-tight text-slate-900 truncate">WINDYS LAUNDRY</h1>
             <p id="header-clock" class="text-[11px] font-medium text-slate-500 tabular-nums truncate">Memuat waktu...</p>
           </div>
         </div>
@@ -1101,10 +1101,10 @@
 
     function getDefaultProfile() {
       return {
-        store_name: 'Laundry Blessing',
+        store_name: 'WINDYS LAUNDRY',
         phone: '081244008899',
         address: 'Jl. Sam Ratulangi No. 88, Manado',
-        footer_note: 'Terima kasih telah mencuci di Laundry Blessing! Barang tidak diambil >30 hari di luar tanggung jawab kami.',
+        footer_note: 'Terima kasih telah mencuci di WINDYS LAUNDRY! Barang tidak diambil >30 hari di luar tanggung jawab kami.',
         delivery_fee: 10000,
         speed_tiers: [
           { id: 'Reguler', label: 'Reguler', sub: '2-3 Hari', hours: 48, mult: 1.0 },
@@ -2638,7 +2638,7 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
 
     function saveStoreProfile(e) {
       e.preventDefault();
-      db.profile.store_name = document.getElementById('prof-name').value.trim() || 'Laundry Blessing';
+      db.profile.store_name = document.getElementById('prof-name').value.trim() || 'WINDYS LAUNDRY';
       db.profile.phone = document.getElementById('prof-phone').value.trim();
       db.profile.address = document.getElementById('prof-address').value.trim();
       db.profile.footer_note = document.getElementById('prof-footer').value.trim();
@@ -2659,14 +2659,14 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
     function downloadBackupJson() {
       const payload = {
         exported_at: new Date().toISOString(),
-        app: 'Laundry Blessing',
+        app: 'WINDYS LAUNDRY',
         data: db
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `backup-laundry-blessing-${getLocalDateStr()}.json`;
+      a.download = `backup-WINDYS-LAUNDRY-${getLocalDateStr()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('File backup .json berhasil diunduh!');
@@ -2919,7 +2919,7 @@ Terima kasih telah mencuci di ${db.profile.store_name}! 🙏`;
     // 12. GLOBAL RENDER & LIVE CLOCK TICKER
     // =========================================================================
     function renderAll() {
-      const storeName = db.profile.store_name || 'Laundry Blessing';
+      const storeName = db.profile.store_name || 'WINDYS LAUNDRY';
       document.getElementById('header-store-name').textContent = storeName;
       document.getElementById('sidebar-store-name').textContent = storeName;
 
